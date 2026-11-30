@@ -1,6 +1,6 @@
 // Offline support: serve the app from cache, update in the background.
 // Bump VERSION whenever you change index.html so phones pick up the new copy.
-const VERSION = "leancut-v2";
+const VERSION = "leancut-v3";
 const FILES = ["./", "index.html", "manifest.json", "icon.svg",
   "demos/ab-wheel-rollout-0.jpg",
   "demos/ab-wheel-rollout-1.jpg",
@@ -80,6 +80,25 @@ self.addEventListener("activate", e => {
 
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  // The app page itself: always try the network first so updates show up straight away.
+  // Fall back to the saved copy when offline (or the network takes over 4 s).
+  if (e.request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/manifest.json")) {
+    e.respondWith((async () => {
+      try {
+        const res = await Promise.race([
+          fetch(e.request, { cache: "no-store" }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 4000))
+        ]);
+        if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
+        return res;
+      } catch (err) {
+        return (await caches.match(e.request)) || (await caches.match("index.html")) || Response.error();
+      }
+    })());
+    return;
+  }
+  // Everything else (photos, icon): saved copy first, refreshed in the background.
   e.respondWith(
     caches.match(e.request).then(cached => {
       const fresh = fetch(e.request)

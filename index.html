@@ -236,7 +236,7 @@ svg text{fill:var(--muted);font-family:var(--mono);font-size:10px}
     <label class="btn block" style="text-align:center;cursor:pointer">Restore from backup<input id="importIn" type="file" accept=".json,application/json" hidden></label>
     <div id="resetWrap"><button class="btn danger block" id="resetBtn" type="button">Delete all my data</button></div>
   </div>
-  <p class="muted small" style="text-align:center">Lean Cut · works offline</p>
+  <p class="muted small" style="text-align:center">Lean Cut v3 · works offline</p>
 </section>
 
 </main>
@@ -611,7 +611,16 @@ function renderAll(){renderWorkout();renderProgress();renderHabits();renderFood(
 renderAll();
 // new day while app stays open
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){renderHabits();$("wDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"short"})}});
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+    // check for a new version every time the app comes back to the screen
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  // when a new version takes over, reload once so it shows immediately (not on the very first install)
+  let reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadController||reloaded)return;reloaded=true;location.reload()});
+}
 </script>
 </body>
 </html>
