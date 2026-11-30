@@ -1,0 +1,15 @@
+{
+  "name": "Lean Cut",
+  "short_name": "Lean Cut",
+  "description": "Workout log, rest timer, weigh-ins and daily habits for a lean, aesthetic physique.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F1312",
+  "theme_color": "#0F1312",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
